@@ -53,6 +53,7 @@ namespace ClaimDesk.API.Data
                 entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.Description).HasMaxLength(255);
                 entity.Property(e => e.Module).IsRequired().HasMaxLength(50);
+                entity.Property(e => e.IsActive).HasDefaultValue(true);
             });
 
             // UserRole configurations

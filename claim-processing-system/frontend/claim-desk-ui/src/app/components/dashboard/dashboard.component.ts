@@ -13,13 +13,9 @@ import { User } from '../../models/user.model';
   imports: [CommonModule, FormsModule],
   template: `
     <div class="dashboard">
-      <header class="header">
+      <div class="page-header">
         <h1>ClaimDesk Dashboard</h1>
-        <div class="user-info">
-          <span>Welcome, {{ currentUser?.name }}</span>
-          <button (click)="logout()" class="btn btn-outline">Logout</button>
-        </div>
-      </header>
+      </div>
 
       <div class="main-content">
         <div class="actions-bar">
@@ -57,77 +53,48 @@ import { User } from '../../models/user.model';
           </div>
         </div>
 
-        <!-- Create Claim Form -->
-        <div *ngIf="showCreateForm" class="create-form-overlay">
-          <div class="create-form">
-            <h3>Create New Claim</h3>
-            <form (ngSubmit)="createClaim()">
-              <div class="form-group">
-                <label>Title:</label>
-                <input 
-                  type="text" 
-                  [(ngModel)]="newClaim.title" 
-                  name="title"
-                  required
-                  class="form-control"
-                  placeholder="Enter claim title"
-                >
+        <!-- Create Claim Drawer -->
+        <div class="drawer-overlay" [class.open]="showCreateForm" (click)="cancelCreate()"></div>
+        <div class="drawer" [class.open]="showCreateForm">
+          <div class="drawer-header">Create Draft</div>
+          <div class="drawer-body">
+            <form (ngSubmit)="createClaim()" style="display:grid; grid-template-columns:1fr; gap:12px;">
+              <div>
+                <label>Title</label>
+                <input class="form-control" type="text" name="title" [(ngModel)]="newClaim.title" placeholder="e.g., Broken Screen" required />
               </div>
-              <div class="form-group">
-                <label>Type:</label>
-                <select 
-                  [(ngModel)]="newClaim.type" 
-                  name="type"
-                  required
-                  class="form-control"
-                >
-                  <option value="Medical">Medical</option>
-                  <option value="Dental">Dental</option>
-                  <option value="Vision">Vision</option>
-                  <option value="Prescription">Prescription</option>
-                  <option value="Other">Other</option>
-                </select>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                <div>
+                  <label>Type</label>
+                  <select class="form-control" name="type" [(ngModel)]="newClaim.type" required>
+                    <option value="Medical">Medical</option>
+                    <option value="Dental">Dental</option>
+                    <option value="Vision">Vision</option>
+                    <option value="Prescription">Prescription</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Priority</label>
+                  <select class="form-control" name="priority" [(ngModel)]="newClaim.priority" required>
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                </div>
               </div>
-              <div class="form-group">
-                <label>Priority:</label>
-                <select 
-                  [(ngModel)]="newClaim.priority" 
-                  name="priority"
-                  required
-                  class="form-control"
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Critical">Critical</option>
-                </select>
+              <div>
+                <label>Description</label>
+                <textarea class="form-control" name="description" [(ngModel)]="newClaim.description" rows="4" placeholder="Describe the incident" required></textarea>
               </div>
-              <div class="form-group">
-                <label>Description:</label>
-                <textarea 
-                  [(ngModel)]="newClaim.description" 
-                  name="description"
-                  required
-                  rows="3"
-                  class="form-control"
-                  placeholder="Enter claim description"
-                ></textarea>
+              <div>
+                <label>Amount</label>
+                <input class="form-control" type="number" step="0.01" name="amount" [(ngModel)]="newClaim.amount" placeholder="0.00" required />
               </div>
-              <div class="form-group">
-                <label>Amount:</label>
-                <input 
-                  type="number" 
-                  [(ngModel)]="newClaim.amount" 
-                  name="amount"
-                  required
-                  step="0.01"
-                  class="form-control"
-                  placeholder="0.00"
-                >
-              </div>
-              <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Create Claim</button>
-                <button type="button" (click)="cancelCreate()" class="btn btn-secondary">Cancel</button>
+              <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+                <button type="button" class="btn btn-secondary" (click)="cancelCreate()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Draft</button>
               </div>
             </form>
           </div>
@@ -490,11 +457,11 @@ export class DashboardComponent implements OnInit {
     }
     
     request.subscribe({
-      next: (claims) => {
-        this.claims = claims;
+      next: (claims: ClaimDto[]) => {
+        this.claims = claims as ClaimDto[];
         this.isLoading = false;
       },
-      error: (error) => {
+      error: (error: any) => {
         console.error('Error loading claims:', error);
         this.errorMessage = 'Failed to load claims. Please try again.';
         this.isLoading = false;

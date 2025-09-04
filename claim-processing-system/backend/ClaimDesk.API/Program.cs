@@ -186,6 +186,15 @@ using (var scope = app.Services.CreateScope())
     {
         context.Database.EnsureCreated();
         Log.Information("Database ensured/created successfully");
+
+        // DEV FIX: ensure all seeded permissions are active (older seeds may omit IsActive)
+        var inactivePerms = context.Permissions.Where(p => !p.IsActive).ToList();
+        if (inactivePerms.Any())
+        {
+            inactivePerms.ForEach(p => p.IsActive = true);
+            context.SaveChanges();
+            Log.Information("Activated {Count} inactive permissions", inactivePerms.Count);
+        }
     }
     catch (Exception ex)
     {

@@ -55,6 +55,33 @@ namespace ClaimDesk.API.Controllers
                     return Unauthorized(new { message = "Invalid credentials or inactive user" });
                 }
 
+                // Repair legacy demo users that were created without an Id
+                if (string.IsNullOrWhiteSpace(user.Id))
+                {
+                    try
+                    {
+                        var oldId = user.Id; // likely empty
+                        var newId = Guid.NewGuid().ToString();
+
+                        // Update related user-role mappings first
+                        var linkedRoles = await _context.UserRoles
+                            .Where(ur => ur.UserId == oldId)
+                            .ToListAsync();
+                        foreach (var ur in linkedRoles)
+                        {
+                            ur.UserId = newId;
+                        }
+
+                        // Finally update the user Id
+                        user.Id = newId;
+                        await _context.SaveChangesAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to repair legacy user id for {Email}", request.Email);
+                    }
+                }
+
                 var token = GenerateJwtToken(user);
                 var permissions = await _authService.GetUserPermissionsAsync(user.Id);
                 var roles = await _authService.GetUserRolesAsync(user.Id);
@@ -274,8 +301,10 @@ namespace ClaimDesk.API.Controllers
             try
             {
                 // Create demo users based on email patterns
+                // Assign a real ID so JWT carries a usable NameIdentifier/UserId
                 var user = new User
                 {
+                    Id = Guid.NewGuid().ToString(),
                     Email = email,
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow,

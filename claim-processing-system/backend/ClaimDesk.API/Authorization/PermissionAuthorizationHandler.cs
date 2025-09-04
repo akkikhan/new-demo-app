@@ -20,9 +20,30 @@ namespace ClaimDesk.API.Authorization
             var userId = context.User.FindFirst("UserId")?.Value
                         ?? context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
+            // Fallback: resolve user by email if ID claim is missing/empty (legacy/demo users)
             if (string.IsNullOrEmpty(userId))
             {
-                return; // no user id
+                var email = context.User.FindFirst(ClaimTypes.Email)?.Value;
+                if (!string.IsNullOrWhiteSpace(email))
+                {
+                    try
+                    {
+                        var user = await _authService.GetUserByEmailAsync(email);
+                        if (user != null && !string.IsNullOrWhiteSpace(user.Id))
+                        {
+                            userId = user.Id;
+                        }
+                    }
+                    catch
+                    {
+                        // ignore, will fail authorization below
+                    }
+                }
+
+                if (string.IsNullOrEmpty(userId))
+                {
+                    return; // still no user id, cannot authorize
+                }
             }
 
             try
@@ -40,4 +61,3 @@ namespace ClaimDesk.API.Authorization
         }
     }
 }
-

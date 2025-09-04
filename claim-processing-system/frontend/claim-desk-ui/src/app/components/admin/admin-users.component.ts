@@ -8,25 +8,31 @@ import { HttpClient } from '@angular/common/http';
   selector: 'app-admin-users',
   imports: [CommonModule, FormsModule],
   template: `
-  <div class="container">
-    <h2>Users</h2>
-    <table>
-      <thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Assign</th></tr></thead>
-      <tbody>
-        <tr *ngFor="let u of users">
-          <td>{{ u.name }}</td>
-          <td>{{ u.email }}</td>
-          <td>{{ u.roles?.join(', ') }}</td>
-          <td>
-            <select multiple [(ngModel)]="u._newRoles">
-              <option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option>
-            </select>
-            <button (click)="assign(u)">Save</button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <section>
+    <div class="page-header"><h2>Users</h2></div>
+    <div class="card"><div class="card-body">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Email</th><th>Roles</th><th style="width:260px">Assign Roles</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let u of users">
+            <td>{{ u.name }}</td>
+            <td>{{ u.email }}</td>
+            <td>
+              <span class="badge" *ngFor="let r of u.roles" style="margin-right:6px">{{ r }}</span>
+            </td>
+            <td>
+              <div style="display:flex; gap:8px; align-items:center">
+                <select multiple [(ngModel)]="u._newRoles" class="form-control" style="height:38px;min-width:160px">
+                  <option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option>
+                </select>
+                <button class="btn btn-primary" (click)="assign(u)">Save</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div></div>
+  </section>
   `
 })
 export class AdminUsersComponent implements OnInit {
@@ -50,4 +56,3 @@ export class AdminUsersComponent implements OnInit {
     this.http.post(`${this.api}/users/${u.id}/assign-roles`, body).subscribe(() => this.load());
   }
 }
-

@@ -7,14 +7,25 @@ import { permissionGuard } from './guards/permission.guard';
 import { ClaimsListComponent } from './components/claims/claims-list.component';
 import { ClaimDetailComponent } from './components/claims/claim-detail.component';
 import { AdminUsersComponent } from './components/admin/admin-users.component';
+import { AppShellComponent } from './components/app-shell/app-shell.component';
+import { ClaimsQueueComponent } from './components/claims/claims-queue.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
-  { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
-  { path: 'claims', component: ClaimsListComponent, canActivate: [authGuard, permissionGuard], data: { permissions: ['claims.view','claims.create'] } },
-  { path: 'claims/:id', component: ClaimDetailComponent, canActivate: [authGuard, permissionGuard], data: { permissions: ['claims.view'] } },
-  { path: 'admin/users', component: AdminUsersComponent, canActivate: [authGuard, permissionGuard], data: { permissions: ['rbac.users.view'], roles: ['Administrator'] } },
+  {
+    path: '',
+    component: AppShellComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: 'dashboard', component: DashboardComponent },
+      { path: 'claims', component: ClaimsListComponent, canActivate: [permissionGuard], data: { permissions: ['claims.view','claims.create'] } },
+      { path: 'claims/queue', component: ClaimsQueueComponent, canActivate: [permissionGuard], data: { permissions: ['claims.view'] } },
+      { path: 'claims/:id', component: ClaimDetailComponent, canActivate: [permissionGuard], data: { permissions: ['claims.view'] } },
+      { path: 'admin/users', component: AdminUsersComponent, canActivate: [permissionGuard], data: { permissions: ['rbac.users.view'], roles: ['Administrator'] } },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
+    ]
+  },
   { path: '**', redirectTo: '/login' }
 ];

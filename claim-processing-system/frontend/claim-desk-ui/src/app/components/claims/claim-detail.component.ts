@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ClaimDetailDto, ClaimStatus } from '../../api/api-types';
 import { ClaimService } from '../../services/claim.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   standalone: true,
@@ -18,7 +19,7 @@ import { ClaimService } from '../../services/claim.service';
       <button (click)="submit()">Submit</button>
     </div>
 
-    <div class="transition">
+    <div class="transition" *ngIf="canTransition()">
       <h3>Update Status</h3>
       <select [(ngModel)]="statusUpdate.status" name="status">
         <option>InReview</option>
@@ -29,7 +30,7 @@ import { ClaimService } from '../../services/claim.service';
       </select>
       <input [(ngModel)]="statusUpdate.reasonCode" name="reason" placeholder="Reason code" />
       <input [(ngModel)]="statusUpdate.comment" name="comment" placeholder="Comment" />
-      <label><input type="checkbox" [(ngModel)]="statusUpdate.isInternal" name="internal"/> Internal</label>
+      <label *ngIf="canInternal()"><input type="checkbox" [(ngModel)]="statusUpdate.isInternal" name="internal"/> Internal</label>
       <button (click)="updateStatus()">Apply</button>
     </div>
 
@@ -39,7 +40,7 @@ import { ClaimService } from '../../services/claim.service';
         <li *ngFor="let c of claim.comments">{{ c.createdAt | date:'short' }} - <strong *ngIf="c.isInternal">[Internal]</strong> {{ c.userName }}: {{ c.comment }}</li>
       </ul>
       <textarea [(ngModel)]="newComment" name="comment" placeholder="Add a comment"></textarea>
-      <label><input type="checkbox" [(ngModel)]="newCommentInternal" name="commentInt"/> Internal</label>
+      <label *ngIf="canInternal()"><input type="checkbox" [(ngModel)]="newCommentInternal" name="commentInt"/> Internal</label>
       <button (click)="addComment()">Add</button>
     </div>
 
@@ -66,7 +67,7 @@ export class ClaimDetailComponent implements OnInit {
   newComment = '';
   newCommentInternal = false;
 
-  constructor(private route: ActivatedRoute, private claims: ClaimService) {}
+  constructor(private route: ActivatedRoute, private claims: ClaimService, private auth: AuthService) {}
 
   ngOnInit(): void {
     this.id = this.route.snapshot.params['id'];
@@ -82,5 +83,13 @@ export class ClaimDetailComponent implements OnInit {
   updateStatus() { this.claims.updateStatus(this.id, this.statusUpdate).subscribe(() => this.load()); }
   addComment() {
     this.claims.addComment(this.id, this.newComment, this.newCommentInternal).subscribe(() => { this.newComment=''; this.newCommentInternal=false; this.load(); });
+  }
+
+  canTransition(): boolean {
+    const roles = this.auth.getCurrentUser()?.roles || [];
+    return roles.includes('Administrator') || roles.includes('Claims Adjuster');
+  }
+  canInternal(): boolean {
+    return this.canTransition();
   }
 }
