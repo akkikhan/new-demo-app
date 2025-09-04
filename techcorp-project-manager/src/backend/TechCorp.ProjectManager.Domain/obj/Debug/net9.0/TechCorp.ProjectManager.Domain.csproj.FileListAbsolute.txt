@@ -1,0 +1,11 @@
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\bin\Debug\net9.0\TechCorp.ProjectManager.Domain.deps.json
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\bin\Debug\net9.0\TechCorp.ProjectManager.Domain.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\bin\Debug\net9.0\TechCorp.ProjectManager.Domain.pdb
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\obj\Debug\net9.0\TechCorp.ProjectManager.Domain.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\obj\Debug\net9.0\TechCorp.ProjectManager.Domain.AssemblyInfoInputs.cache
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\obj\Debug\net9.0\TechCorp.ProjectManager.Domain.AssemblyInfo.cs
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\obj\Debug\net9.0\TechCorp.ProjectManager.Domain.csproj.CoreCompileInputs.cache
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\obj\Debug\net9.0\TechCorp.ProjectManager.Domain.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\obj\Debug\net9.0\refint\TechCorp.ProjectManager.Domain.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\obj\Debug\net9.0\TechCorp.ProjectManager.Domain.pdb
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Domain\obj\Debug\net9.0\ref\TechCorp.ProjectManager.Domain.dll

@@ -1,0 +1,462 @@
+2025-09-03 20:15:01.216 -04:00 [WRN] The foreign key property 'Notification.UserId1' was created in shadow state because a conflicting property with the simple name 'UserId' exists in the entity type, but is either not mapped, is already used for another relationship, or is incompatible with the associated primary key type. See https://aka.ms/efcore-relationships for information on mapping relationships in EF Core.
+2025-09-03 20:15:01.376 -04:00 [INF] Executed DbCommand (52ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+PRAGMA journal_mode = 'wal';
+2025-09-03 20:15:01.493 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Permissions" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Permissions" PRIMARY KEY AUTOINCREMENT,
+    "Name" TEXT NOT NULL,
+    "Description" TEXT NULL,
+    "Module" TEXT NOT NULL,
+    "Action" TEXT NOT NULL,
+    "IsActive" INTEGER NOT NULL,
+    "CreatedAt" TEXT NOT NULL
+);
+2025-09-03 20:15:01.495 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Roles" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Roles" PRIMARY KEY AUTOINCREMENT,
+    "Name" TEXT NOT NULL,
+    "Description" TEXT NULL,
+    "Module" TEXT NOT NULL,
+    "IsActive" INTEGER NOT NULL,
+    "CreatedAt" TEXT NOT NULL
+);
+2025-09-03 20:15:01.497 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Users" (
+    "Id" TEXT NOT NULL CONSTRAINT "PK_Users" PRIMARY KEY,
+    "Email" TEXT NOT NULL,
+    "Name" TEXT NOT NULL,
+    "Username" TEXT NOT NULL,
+    "FirstName" TEXT NOT NULL,
+    "LastName" TEXT NOT NULL,
+    "AzureAdObjectId" TEXT NULL,
+    "IsActive" INTEGER NOT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "UpdatedAt" TEXT NOT NULL,
+    "LastLoginAt" TEXT NULL
+);
+2025-09-03 20:15:01.500 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "RolePermissions" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_RolePermissions" PRIMARY KEY AUTOINCREMENT,
+    "RoleId" INTEGER NOT NULL,
+    "PermissionId" INTEGER NOT NULL,
+    "AssignedAt" TEXT NOT NULL,
+    "IsActive" INTEGER NOT NULL,
+    CONSTRAINT "FK_RolePermissions_Permissions_PermissionId" FOREIGN KEY ("PermissionId") REFERENCES "Permissions" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_RolePermissions_Roles_RoleId" FOREIGN KEY ("RoleId") REFERENCES "Roles" ("Id") ON DELETE CASCADE
+);
+2025-09-03 20:15:01.502 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "AuditLogs" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_AuditLogs" PRIMARY KEY AUTOINCREMENT,
+    "TableName" TEXT NOT NULL,
+    "RecordId" INTEGER NULL,
+    "Action" INTEGER NOT NULL,
+    "Module" TEXT NULL,
+    "Details" TEXT NULL,
+    "OldValues" TEXT NULL,
+    "NewValues" TEXT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "IpAddress" TEXT NULL,
+    "UserAgent" TEXT NULL,
+    "UserId" TEXT NOT NULL,
+    CONSTRAINT "FK_AuditLogs_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
+);
+2025-09-03 20:15:01.503 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Claims" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Claims" PRIMARY KEY AUTOINCREMENT,
+    "ClaimNumber" TEXT NOT NULL,
+    "Title" TEXT NOT NULL,
+    "Description" TEXT NULL,
+    "Status" INTEGER NOT NULL,
+    "Priority" INTEGER NOT NULL,
+    "Type" INTEGER NOT NULL,
+    "Amount" decimal(18,2) NOT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "UpdatedAt" TEXT NOT NULL,
+    "ReviewedAt" TEXT NULL,
+    "ClosedAt" TEXT NULL,
+    "IsDeleted" INTEGER NOT NULL,
+    "CreatedByUserId" TEXT NOT NULL,
+    "AssignedToUserId" TEXT NULL,
+    CONSTRAINT "FK_Claims_Users_AssignedToUserId" FOREIGN KEY ("AssignedToUserId") REFERENCES "Users" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Claims_Users_CreatedByUserId" FOREIGN KEY ("CreatedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
+);
+2025-09-03 20:15:01.505 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "UserRoles" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_UserRoles" PRIMARY KEY AUTOINCREMENT,
+    "UserId" TEXT NOT NULL,
+    "RoleId" INTEGER NOT NULL,
+    "AssignedAt" TEXT NOT NULL,
+    "IsActive" INTEGER NOT NULL,
+    CONSTRAINT "FK_UserRoles_Roles_RoleId" FOREIGN KEY ("RoleId") REFERENCES "Roles" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_UserRoles_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+);
+2025-09-03 20:15:01.506 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "ClaimComments" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_ClaimComments" PRIMARY KEY AUTOINCREMENT,
+    "ClaimId" INTEGER NOT NULL,
+    "Comment" TEXT NOT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "CreatedByUserId" TEXT NOT NULL,
+    "IsInternal" INTEGER NOT NULL,
+    "UserId" TEXT NULL,
+    CONSTRAINT "FK_ClaimComments_Claims_ClaimId" FOREIGN KEY ("ClaimId") REFERENCES "Claims" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_ClaimComments_Users_CreatedByUserId" FOREIGN KEY ("CreatedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_ClaimComments_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id")
+);
+2025-09-03 20:15:01.508 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "ClaimDocuments" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_ClaimDocuments" PRIMARY KEY AUTOINCREMENT,
+    "ClaimId" INTEGER NOT NULL,
+    "FileName" TEXT NOT NULL,
+    "FilePath" TEXT NOT NULL,
+    "ContentType" TEXT NULL,
+    "FileSize" INTEGER NOT NULL,
+    "UploadedAt" TEXT NOT NULL,
+    "UploadedByUserId" TEXT NOT NULL,
+    CONSTRAINT "FK_ClaimDocuments_Claims_ClaimId" FOREIGN KEY ("ClaimId") REFERENCES "Claims" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_ClaimDocuments_Users_UploadedByUserId" FOREIGN KEY ("UploadedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
+);
+2025-09-03 20:15:01.510 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Notifications" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Notifications" PRIMARY KEY AUTOINCREMENT,
+    "Subject" TEXT NOT NULL,
+    "Message" TEXT NOT NULL,
+    "Type" INTEGER NOT NULL,
+    "Status" INTEGER NOT NULL,
+    "Recipient" TEXT NOT NULL,
+    "Module" TEXT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "SentAt" TEXT NULL,
+    "RetryCount" INTEGER NULL,
+    "ErrorMessage" TEXT NULL,
+    "UserId" TEXT NULL,
+    "ClaimId" INTEGER NULL,
+    "UserId1" TEXT NULL,
+    CONSTRAINT "FK_Notifications_Claims_ClaimId" FOREIGN KEY ("ClaimId") REFERENCES "Claims" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Notifications_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Notifications_Users_UserId1" FOREIGN KEY ("UserId1") REFERENCES "Users" ("Id")
+);
+2025-09-03 20:15:01.512 -04:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (1, '', '2025-09-04 00:15:01.0975578', 'Login to system', 1, 'auth', 'auth.login');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (2, '', '2025-09-04 00:15:01.097693', 'Logout from system', 1, 'auth', 'auth.logout');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (3, '', '2025-09-04 00:15:01.0976935', 'View own profile', 1, 'auth', 'auth.profile.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (4, '', '2025-09-04 00:15:01.0976936', 'Edit own profile', 1, 'auth', 'auth.profile.edit');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (5, '', '2025-09-04 00:15:01.0976937', 'View users', 1, 'rbac', 'rbac.users.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (6, '', '2025-09-04 00:15:01.0976943', 'Create users', 1, 'rbac', 'rbac.users.create');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (7, '', '2025-09-04 00:15:01.0976944', 'Edit users', 1, 'rbac', 'rbac.users.edit');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (8, '', '2025-09-04 00:15:01.0976945', 'Delete users', 1, 'rbac', 'rbac.users.delete');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (9, '', '2025-09-04 00:15:01.0976946', 'View roles', 1, 'rbac', 'rbac.roles.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (10, '', '2025-09-04 00:15:01.0976948', 'Create roles', 1, 'rbac', 'rbac.roles.create');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (11, '', '2025-09-04 00:15:01.0976949', 'Edit roles', 1, 'rbac', 'rbac.roles.edit');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (12, '', '2025-09-04 00:15:01.0976963', 'Delete roles', 1, 'rbac', 'rbac.roles.delete');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (13, '', '2025-09-04 00:15:01.0976964', 'View audit logs', 1, 'logging', 'logging.audit.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (14, '', '2025-09-04 00:15:01.0976965', 'Export audit logs', 1, 'logging', 'logging.audit.export');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (15, '', '2025-09-04 00:15:01.0976966', 'Send notifications', 1, 'notifications', 'notifications.send');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (16, '', '2025-09-04 00:15:01.0976967', 'View notifications', 1, 'notifications', 'notifications.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (17, '', '2025-09-04 00:15:01.0976968', 'Manage notification settings', 1, 'notifications', 'notifications.manage');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (18, '', '2025-09-04 00:15:01.097697', 'View claims', 1, 'claims', 'claims.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (19, '', '2025-09-04 00:15:01.0976971', 'Create claims', 1, 'claims', 'claims.create');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (20, '', '2025-09-04 00:15:01.0976972', 'Edit claims', 1, 'claims', 'claims.edit');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (21, '', '2025-09-04 00:15:01.0976973', 'Delete claims', 1, 'claims', 'claims.delete');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (22, '', '2025-09-04 00:15:01.0976974', 'Approve claims', 1, 'claims', 'claims.approve');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (23, '', '2025-09-04 00:15:01.0976975', 'Assign claims', 1, 'claims', 'claims.assign');
+SELECT changes();
+2025-09-03 20:15:01.514 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "Roles" ("Id", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (1, '2025-09-04 00:15:01.0983255', 'Administrator with full access', 1, '', 'Administrator');
+SELECT changes();
+
+INSERT INTO "Roles" ("Id", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (2, '2025-09-04 00:15:01.0983733', 'Adjuster handling claims', 1, '', 'Claims Adjuster');
+SELECT changes();
+
+INSERT INTO "Roles" ("Id", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (3, '2025-09-04 00:15:01.0983735', 'Customer submitting claims', 1, '', 'Customer');
+SELECT changes();
+2025-09-03 20:15:01.519 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "Users" ("Id", "AzureAdObjectId", "CreatedAt", "Email", "FirstName", "IsActive", "LastLoginAt", "LastName", "Name", "UpdatedAt", "Username")
+VALUES ('1', NULL, '2025-09-04 00:15:01.0986154', 'admin@techcorp.com', '', 1, NULL, '', 'System Administrator', '2025-09-04 00:15:01.0986266', '');
+SELECT changes();
+2025-09-03 20:15:01.522 -04:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (1, '2025-09-04 00:15:01.0988017', 1, 1, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (2, '2025-09-04 00:15:01.0988191', 1, 2, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (3, '2025-09-04 00:15:01.0988192', 1, 3, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (4, '2025-09-04 00:15:01.0988193', 1, 4, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (5, '2025-09-04 00:15:01.0988193', 1, 5, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (6, '2025-09-04 00:15:01.0988198', 1, 6, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (7, '2025-09-04 00:15:01.0988199', 1, 7, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (8, '2025-09-04 00:15:01.09882', 1, 8, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (9, '2025-09-04 00:15:01.09882', 1, 9, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (10, '2025-09-04 00:15:01.0988202', 1, 10, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (11, '2025-09-04 00:15:01.0988203', 1, 11, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (12, '2025-09-04 00:15:01.0988204', 1, 12, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (13, '2025-09-04 00:15:01.0988205', 1, 13, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (14, '2025-09-04 00:15:01.0988259', 1, 14, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (15, '2025-09-04 00:15:01.0988259', 1, 15, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (16, '2025-09-04 00:15:01.098826', 1, 16, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (17, '2025-09-04 00:15:01.0988261', 1, 17, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (18, '2025-09-04 00:15:01.0988262', 1, 18, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (19, '2025-09-04 00:15:01.0988263', 1, 19, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (20, '2025-09-04 00:15:01.0988264', 1, 20, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (21, '2025-09-04 00:15:01.0988264', 1, 21, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (22, '2025-09-04 00:15:01.0988265', 1, 22, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (23, '2025-09-04 00:15:01.0988266', 1, 23, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (24, '2025-09-04 00:15:01.0988362', 1, 13, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (25, '2025-09-04 00:15:01.0988363', 1, 16, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (26, '2025-09-04 00:15:01.0988364', 1, 18, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (27, '2025-09-04 00:15:01.0988365', 1, 20, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (28, '2025-09-04 00:15:01.0988365', 1, 22, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (29, '2025-09-04 00:15:01.0988366', 1, 23, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (30, '2025-09-04 00:15:01.0988369', 1, 3, 3);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (31, '2025-09-04 00:15:01.098837', 1, 4, 3);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (32, '2025-09-04 00:15:01.0988371', 1, 16, 3);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (33, '2025-09-04 00:15:01.0988371', 1, 18, 3);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (34, '2025-09-04 00:15:01.0988373', 1, 19, 3);
+SELECT changes();
+2025-09-03 20:15:01.524 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "UserRoles" ("Id", "AssignedAt", "IsActive", "RoleId", "UserId")
+VALUES (1, '2025-09-04 00:15:01.0987353', 1, 1, '1');
+SELECT changes();
+2025-09-03 20:15:01.525 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_AuditLogs_UserId" ON "AuditLogs" ("UserId");
+2025-09-03 20:15:01.527 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimComments_ClaimId" ON "ClaimComments" ("ClaimId");
+2025-09-03 20:15:01.528 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimComments_CreatedByUserId" ON "ClaimComments" ("CreatedByUserId");
+2025-09-03 20:15:01.530 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimComments_UserId" ON "ClaimComments" ("UserId");
+2025-09-03 20:15:01.533 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimDocuments_ClaimId" ON "ClaimDocuments" ("ClaimId");
+2025-09-03 20:15:01.535 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimDocuments_UploadedByUserId" ON "ClaimDocuments" ("UploadedByUserId");
+2025-09-03 20:15:01.537 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Claims_AssignedToUserId" ON "Claims" ("AssignedToUserId");
+2025-09-03 20:15:01.538 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Claims_ClaimNumber" ON "Claims" ("ClaimNumber");
+2025-09-03 20:15:01.540 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Claims_CreatedByUserId" ON "Claims" ("CreatedByUserId");
+2025-09-03 20:15:01.541 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Notifications_ClaimId" ON "Notifications" ("ClaimId");
+2025-09-03 20:15:01.543 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Notifications_UserId" ON "Notifications" ("UserId");
+2025-09-03 20:15:01.544 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Notifications_UserId1" ON "Notifications" ("UserId1");
+2025-09-03 20:15:01.546 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Permissions_Name_Module" ON "Permissions" ("Name", "Module");
+2025-09-03 20:15:01.549 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RolePermissions_PermissionId" ON "RolePermissions" ("PermissionId");
+2025-09-03 20:15:01.551 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_RolePermissions_RoleId_PermissionId" ON "RolePermissions" ("RoleId", "PermissionId");
+2025-09-03 20:15:01.553 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Roles_Name" ON "Roles" ("Name");
+2025-09-03 20:15:01.554 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_UserRoles_RoleId" ON "UserRoles" ("RoleId");
+2025-09-03 20:15:01.556 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_UserRoles_UserId_RoleId" ON "UserRoles" ("UserId", "RoleId");
+2025-09-03 20:15:01.557 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Users_AzureAdObjectId" ON "Users" ("AzureAdObjectId");
+2025-09-03 20:15:01.559 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Users_Email" ON "Users" ("Email");
+2025-09-03 20:15:01.570 -04:00 [INF] Database ensured/created successfully
+2025-09-03 20:15:01.574 -04:00 [INF] ClaimDesk API starting up...
+2025-09-03 20:15:01.588 -04:00 [INF] User profile is available. Using 'C:\Users\AkkiKhan\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.
+2025-09-03 20:15:01.635 -04:00 [INF] Now listening on: http://localhost:5115
+2025-09-03 20:15:01.637 -04:00 [INF] Application started. Press Ctrl+C to shut down.
+2025-09-03 20:15:01.638 -04:00 [INF] Hosting environment: Development
+2025-09-03 20:15:01.639 -04:00 [INF] Content root path: C:\Users\AkkiKhan\Downloads\demo-app\demo-app
+2025-09-03 20:15:02.476 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/swagger/v1/swagger.json - null null
+2025-09-03 20:15:02.592 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/swagger/v1/swagger.json - 200 null application/json;charset=utf-8 116.0665ms
+2025-09-03 20:15:20.157 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/swagger/v1/swagger.json - null null
+2025-09-03 20:15:20.175 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/swagger/v1/swagger.json - 200 null application/json;charset=utf-8 17.4213ms
+2025-09-03 20:15:20.294 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/favicon.ico - null null
+2025-09-03 20:15:20.304 -04:00 [WRN] Failed to determine the https port for redirect.
+2025-09-03 20:15:20.324 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/favicon.ico - 404 0 null 30.1336ms
+2025-09-03 20:15:20.328 -04:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET http://localhost:5115/favicon.ico, Response status code: 404
+2025-09-03 20:15:24.389 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/swagger/ - null null
+2025-09-03 20:15:24.401 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/swagger/ - 404 0 null 11.4089ms
+2025-09-03 20:15:24.409 -04:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET http://localhost:5115/swagger/, Response status code: 404
+2025-09-03 20:16:11.364 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/ - null null
+2025-09-03 20:16:11.370 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/ - 301 0 null 5.8691ms
+2025-09-03 20:16:11.376 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/index.html - null null
+2025-09-03 20:16:11.457 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/index.html - 200 null text/html;charset=utf-8 81.2854ms
+2025-09-03 20:16:11.516 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/swagger-ui.css - null null
+2025-09-03 20:16:11.516 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/swagger-ui-bundle.js - null null
+2025-09-03 20:16:11.516 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/index.js - null null
+2025-09-03 20:16:11.516 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/swagger-ui-standalone-preset.js - null null
+2025-09-03 20:16:11.517 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/index.css - null null
+2025-09-03 20:16:11.532 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/index.js - 200 null application/javascript;charset=utf-8 15.7427ms
+2025-09-03 20:16:11.559 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/swagger-ui.css - 200 23647 text/css 43.6487ms
+2025-09-03 20:16:11.579 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/swagger-ui-bundle.js - 200 417980 text/javascript 62.6516ms
+2025-09-03 20:16:11.584 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/swagger-ui-standalone-preset.js - 200 70860 text/javascript 67.112ms
+2025-09-03 20:16:11.586 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/index.css - 200 152 text/css 69.0508ms
+2025-09-03 20:16:11.859 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/swagger/v1/swagger.json - null null
+2025-09-03 20:16:11.895 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:5115/favicon-32x32.png - null null
+2025-09-03 20:16:11.898 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/swagger/v1/swagger.json - 200 null application/json;charset=utf-8 39.477ms
+2025-09-03 20:16:11.915 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:5115/favicon-32x32.png - 200 628 image/png 19.3953ms

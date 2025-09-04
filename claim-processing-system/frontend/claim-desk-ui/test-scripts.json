@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "test": "ng test",
+    "test:headless": "ng test --watch=false --browsers=ChromeHeadless",
+    "test:integration": "ng test --watch=false --browsers=ChromeHeadless --include='**/*.integration.spec.ts'",
+    "test:e2e": "ng test --watch=false --browsers=ChromeHeadless --include='**/*.e2e.spec.ts'",
+    "test:contracts": "ng test --watch=false --browsers=ChromeHeadless --include='**/contract-mismatch-prevention.spec.ts'",
+    "test:all-integration": "npm run test:integration && npm run test:contracts",
+    "validate:contracts": "echo 'Starting backend...' && start /B dotnet run --project ../../backend/ClaimDesk.API && timeout /t 5 && npm run test:e2e"
+  }
+}

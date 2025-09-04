@@ -1,0 +1,11 @@
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\bin\Debug\net9.0\TechCorp.ProjectManager.Application.deps.json
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\bin\Debug\net9.0\TechCorp.ProjectManager.Application.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\bin\Debug\net9.0\TechCorp.ProjectManager.Application.pdb
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\obj\Debug\net9.0\TechCorp.ProjectManager.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\obj\Debug\net9.0\TechCorp.ProjectManager.Application.AssemblyInfoInputs.cache
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\obj\Debug\net9.0\TechCorp.ProjectManager.Application.AssemblyInfo.cs
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\obj\Debug\net9.0\TechCorp.ProjectManager.Application.csproj.CoreCompileInputs.cache
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\obj\Debug\net9.0\TechCorp.ProjectManager.Application.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\obj\Debug\net9.0\refint\TechCorp.ProjectManager.Application.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\obj\Debug\net9.0\TechCorp.ProjectManager.Application.pdb
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Application\obj\Debug\net9.0\ref\TechCorp.ProjectManager.Application.dll

@@ -1,0 +1,6 @@
+@ClaimDesk.API_HostAddress = http://localhost:5108
+
+GET {{ClaimDesk.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,17 @@
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.AssemblyInfo.cs
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\bin\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.deps.json
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\bin\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.runtimeconfig.json
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\bin\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\bin\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.pdb
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\bin\Debug\net9.0\TechCorp.ProjectManager.Domain.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\bin\Debug\net9.0\TechCorp.ProjectManager.Domain.pdb
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\TechCorp.C89E19A3.Up2Date
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\refint\TechCorp.ProjectManager.Infrastructure.dll
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.pdb
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\TechCorp.ProjectManager.Infrastructure.genruntimeconfig.cache
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\techcorp-project-manager\src\backend\TechCorp.ProjectManager.Infrastructure\obj\Debug\net9.0\ref\TechCorp.ProjectManager.Infrastructure.dll
