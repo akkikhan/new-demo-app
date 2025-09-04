@@ -8,6 +8,7 @@ using Serilog;
 using ClaimDesk.API.Data;
 using ClaimDesk.API.Services;
 using ClaimDesk.API.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,10 +25,9 @@ builder.Services.AddDbContext<ClaimDeskDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? 
         "Data Source=claimdesk.db"));
 
-// Configure JWT Authentication
+// Configure Authentication (force Local JWT for now)
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 var secretKey = jwtSettings["SecretKey"] ?? "your-256-bit-secret-key-here-make-it-long-enough-for-security";
-
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -37,19 +37,36 @@ builder.Services.AddAuthentication(options =>
 {
     options.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
+        ValidateIssuer = false,
+        ValidateAudience = false,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtSettings["Issuer"] ?? "ClaimDesk",
-        ValidAudience = jwtSettings["Audience"] ?? "ClaimDesk-Users",
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(secretKey))
     };
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = ctx =>
+        {
+            var hasAuth = ctx.Request.Headers.ContainsKey("Authorization");
+            if (!hasAuth)
+            {
+                Log.Warning("JWT: Authorization header missing for {Path}", ctx.Request.Path);
+            }
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = ctx =>
+        {
+            var sub = ctx.Principal?.FindFirst("UserId")?.Value ?? ctx.Principal?.Identity?.Name;
+            Log.Information("JWT: Token validated for user {User}", sub ?? "<unknown>");
+            return Task.CompletedTask;
+        },
+        OnAuthenticationFailed = ctx =>
+        {
+            Log.Error(ctx.Exception, "JWT: Authentication failed for {Path}", ctx.Request.Path);
+            return Task.CompletedTask;
+        }
+    };
 });
-
-// Optional: Add Azure AD Authentication (commented out for demo)
-// builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-//     .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
 
 builder.Services.AddAuthorization(options =>
 {
@@ -149,7 +166,11 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+// Disable HTTPS redirection in local dev to avoid token/header loss across redirects
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors("AllowAngularDev");
 
 app.UseAuthentication();

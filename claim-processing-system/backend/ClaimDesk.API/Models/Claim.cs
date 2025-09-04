@@ -5,9 +5,10 @@ namespace ClaimDesk.API.Models
     public enum ClaimStatus
     {
         Draft = 0,
-        Submitted = 1,
+        Submitted = 1, // Treated as "New" in UI
         UnderReview = 2,
         Pending = 3,
+        InfoRequested = 7,
         Approved = 4,
         Rejected = 5,
         Closed = 6

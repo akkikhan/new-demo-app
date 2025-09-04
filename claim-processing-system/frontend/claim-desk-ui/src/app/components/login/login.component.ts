@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { MsalService } from '../../services/msal.service';
 import { LoginRequest } from '../../models/auth.model';
 
 @Component({
@@ -48,8 +49,13 @@ import { LoginRequest } from '../../models/auth.model';
             </button>
           </div>
           
-          <div class="register-link">
+        <div class="register-link">
             <p>Don't have an account? <a href="/register">Register here</a></p>
+          </div>
+
+          <div class="aad-login">
+            <p style="text-align:center;margin:1rem 0;">or</p>
+            <button type="button" class="btn btn-primary" (click)="loginWithMicrosoft()">Sign in with Microsoft</button>
           </div>
         </form>
         
@@ -173,7 +179,8 @@ export class LoginComponent {
 
   constructor(
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private msal: MsalService
   ) {}
 
   onSubmit(): void {
@@ -195,6 +202,17 @@ export class LoginComponent {
           this.isLoading = false;
         }
       });
+    }
+  }
+
+  async loginWithMicrosoft() {
+    try {
+      await this.msal.login();
+      // After AAD login, just navigate; API calls will include AAD token via interceptor
+      this.router.navigate(['/dashboard']);
+    } catch (e) {
+      console.error(e);
+      this.errorMessage = 'Microsoft sign-in failed';
     }
   }
 }

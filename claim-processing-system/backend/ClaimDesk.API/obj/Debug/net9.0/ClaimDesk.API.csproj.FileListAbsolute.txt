@@ -215,3 +215,4 @@ C:\Users\AkkiKhan\Downloads\demo-app\demo-app\claim-processing-system\backend\Cl
 C:\Users\AkkiKhan\Downloads\demo-app\demo-app\claim-processing-system\backend\ClaimDesk.API\bin\Debug\net9.0\runtimes\win-x64\native\e_sqlite3.dll
 C:\Users\AkkiKhan\Downloads\demo-app\demo-app\claim-processing-system\backend\ClaimDesk.API\bin\Debug\net9.0\runtimes\win-x86\native\e_sqlite3.dll
 C:\Users\AkkiKhan\Downloads\demo-app\demo-app\claim-processing-system\backend\ClaimDesk.API\bin\Debug\net9.0\nswag.json
+C:\Users\AkkiKhan\Downloads\demo-app\demo-app\claim-processing-system\backend\ClaimDesk.API\obj\Debug\net9.0\ClaimDesk.API.sourcelink.json

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ClaimDesk.API")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5a16753b1b8a7b79fc91785139bf8dba3922e104")]
 [assembly: System.Reflection.AssemblyProductAttribute("ClaimDesk.API")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ClaimDesk.API")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

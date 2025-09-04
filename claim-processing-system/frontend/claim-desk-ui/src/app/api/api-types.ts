@@ -57,11 +57,15 @@ export interface UpdateClaimDto {
 }
 
 export interface UpdateClaimStatusDto {
-  status: ClaimStatus;
+  status: ClaimStatus | 'New' | 'InReview' | 'InfoRequested';
+  reasonCode?: string;
+  comment?: string;
+  isInternal?: boolean;
 }
 
 export interface AddClaimCommentDto {
   comment: string;
+  isInternal?: boolean;
 }
 
 export interface ClaimFilterDto {
@@ -88,11 +92,14 @@ export interface ClaimDocumentDto {
 
 export interface ClaimCommentDto {
   id: number;
-  claimId: number;
+  claimId?: number;
   comment: string;
   createdAt: string;
-  createdByUserId: number;
+  createdByUserId?: number;
   createdByUser?: UserDto;
+  userName?: string;
+  userEmail?: string;
+  isInternal?: boolean;
 }
 
 // User DTOs
@@ -172,6 +179,7 @@ export enum ClaimStatus {
   Submitted = 1,
   UnderReview = 2,
   Pending = 3,
+  InfoRequested = 7,
   Approved = 4,
   Rejected = 5,
   Closed = 6

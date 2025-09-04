@@ -26,6 +26,9 @@ import { User } from '../../models/user.model';
           <button (click)="showCreateForm = true" class="btn btn-primary">
             + Create New Claim
           </button>
+          <button *ngIf="currentUser?.roles?.includes('Administrator')" (click)="goAdmin()" class="btn btn-secondary" style="margin-left:8px;">
+            Admin Users
+          </button>
           <div class="view-toggle">
             <button 
               (click)="changeViewMode('my')" 
@@ -41,6 +44,16 @@ import { User } from '../../models/user.model';
             >
               All Claims
             </button>
+            <ng-container *ngIf="viewMode==='all'">
+              <span style="margin-left:12px;">Filter:</span>
+              <button class="btn btn-secondary" [class.active]="statusFilter===null" (click)="setStatusFilter(null)">Any</button>
+              <button class="btn btn-secondary" [class.active]="statusFilter==='New'" (click)="setStatusFilter('New')">New</button>
+              <button class="btn btn-secondary" [class.active]="statusFilter==='InReview'" (click)="setStatusFilter('InReview')">In Review</button>
+              <button class="btn btn-secondary" [class.active]="statusFilter==='InfoRequested'" (click)="setStatusFilter('InfoRequested')">Info Requested</button>
+              <button class="btn btn-secondary" [class.active]="statusFilter==='Approved'" (click)="setStatusFilter('Approved')">Approved</button>
+              <button class="btn btn-secondary" [class.active]="statusFilter==='Rejected'" (click)="setStatusFilter('Rejected')">Rejected</button>
+              <button class="btn btn-secondary" [class.active]="statusFilter==='Closed'" (click)="setStatusFilter('Closed')">Closed</button>
+            </ng-container>
           </div>
         </div>
 
@@ -427,6 +440,7 @@ export class DashboardComponent implements OnInit {
   currentUser: any;
   claims: ClaimDto[] = [];
   viewMode: 'my' | 'all' = 'my';
+  statusFilter: string | null = null;
   showCreateForm = false;
   isLoading = false;
   errorMessage = '';
@@ -468,9 +482,12 @@ export class DashboardComponent implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
     
-    const request = this.viewMode === 'my' 
-      ? this.claimService.getMyClaims() 
-      : this.claimService.getAllClaims();
+    let request: any;
+    if (this.viewMode === 'my') {
+      request = this.claimService.getMyClaims();
+    } else {
+      request = this.statusFilter ? this.claimService.getClaimsByStatus(this.statusFilter) : this.claimService.getAllClaims();
+    }
     
     request.subscribe({
       next: (claims) => {
@@ -563,6 +580,10 @@ export class DashboardComponent implements OnInit {
     this.router.navigate(['/login']);
   }
 
+  goAdmin(): void {
+    this.router.navigate(['/admin/users']);
+  }
+
   closeClaimDetails(): void {
     this.showClaimDetails = false;
     this.selectedClaim = null;
@@ -570,6 +591,12 @@ export class DashboardComponent implements OnInit {
 
   changeViewMode(mode: 'my' | 'all'): void {
     this.viewMode = mode;
+    if (mode==='my') this.statusFilter = null;
+    this.loadClaims();
+  }
+
+  setStatusFilter(status: string | null): void {
+    this.statusFilter = status;
     this.loadClaims();
   }
 }

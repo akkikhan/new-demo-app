@@ -17,6 +17,7 @@ namespace ClaimDesk.API.Data
         public DbSet<Claim> Claims { get; set; }
         public DbSet<ClaimDocument> ClaimDocuments { get; set; }
         public DbSet<ClaimComment> ClaimComments { get; set; }
+        public DbSet<ClaimStatusHistory> ClaimStatusHistories { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
         public DbSet<Notification> Notifications { get; set; }
 
@@ -258,6 +259,24 @@ namespace ClaimDesk.API.Data
                 RoleId = 1,
                 AssignedAt = DateTime.UtcNow,
                 IsActive = true
+            });
+
+            // ClaimStatusHistory configurations
+            modelBuilder.Entity<ClaimStatusHistory>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.ReasonCode).HasMaxLength(100);
+                entity.Property(e => e.Comment).HasMaxLength(2000);
+
+                entity.HasOne(e => e.Claim)
+                    .WithMany()
+                    .HasForeignKey(e => e.ClaimId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.ChangedBy)
+                    .WithMany()
+                    .HasForeignKey(e => e.ChangedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             // Seed Role-Permission mappings

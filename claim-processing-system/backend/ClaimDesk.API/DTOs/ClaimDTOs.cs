@@ -84,6 +84,9 @@ namespace ClaimDesk.API.DTOs
     {
         [Required]
         public string Status { get; set; } = string.Empty;
+        public string? ReasonCode { get; set; }
+        public string? Comment { get; set; }
+        public bool? IsInternal { get; set; }
     }
 
     public class AddClaimCommentDto
@@ -91,6 +94,7 @@ namespace ClaimDesk.API.DTOs
         [Required]
         [StringLength(2000)]
         public string Comment { get; set; } = string.Empty;
+        public bool IsInternal { get; set; } = false;
     }
 
     public class ClaimFilterDto
@@ -171,6 +175,21 @@ namespace ClaimDesk.API.DTOs
         public DateTime CreatedAt { get; set; }
         public string UserName { get; set; } = string.Empty;
         public string UserEmail { get; set; } = string.Empty;
+        public bool IsInternal { get; set; }
+    }
+
+    public class ClaimHistoryItemDto
+    {
+        public string Type { get; set; } = string.Empty; // "status" or "comment"
+        public DateTime At { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public string UserEmail { get; set; } = string.Empty;
+
+        // for status change
+        public string? FromStatus { get; set; }
+        public string? ToStatus { get; set; }
+        public string? ReasonCode { get; set; }
+        public string? Comment { get; set; }
         public bool IsInternal { get; set; }
     }
 

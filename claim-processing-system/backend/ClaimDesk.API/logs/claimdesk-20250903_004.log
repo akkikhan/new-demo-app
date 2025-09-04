@@ -1,0 +1,642 @@
+2025-09-03 21:42:10.237 -04:00 [WRN] The foreign key property 'Notification.UserId1' was created in shadow state because a conflicting property with the simple name 'UserId' exists in the entity type, but is either not mapped, is already used for another relationship, or is incompatible with the associated primary key type. See https://aka.ms/efcore-relationships for information on mapping relationships in EF Core.
+2025-09-03 21:42:10.405 -04:00 [INF] Executed DbCommand (50ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+PRAGMA journal_mode = 'wal';
+2025-09-03 21:42:10.525 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Permissions" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Permissions" PRIMARY KEY AUTOINCREMENT,
+    "Name" TEXT NOT NULL,
+    "Description" TEXT NULL,
+    "Module" TEXT NOT NULL,
+    "Action" TEXT NOT NULL,
+    "IsActive" INTEGER NOT NULL,
+    "CreatedAt" TEXT NOT NULL
+);
+2025-09-03 21:42:10.525 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Roles" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Roles" PRIMARY KEY AUTOINCREMENT,
+    "Name" TEXT NOT NULL,
+    "Description" TEXT NULL,
+    "Module" TEXT NOT NULL,
+    "IsActive" INTEGER NOT NULL,
+    "CreatedAt" TEXT NOT NULL
+);
+2025-09-03 21:42:10.525 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Users" (
+    "Id" TEXT NOT NULL CONSTRAINT "PK_Users" PRIMARY KEY,
+    "Email" TEXT NOT NULL,
+    "Name" TEXT NOT NULL,
+    "Username" TEXT NOT NULL,
+    "FirstName" TEXT NOT NULL,
+    "LastName" TEXT NOT NULL,
+    "AzureAdObjectId" TEXT NULL,
+    "IsActive" INTEGER NOT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "UpdatedAt" TEXT NOT NULL,
+    "LastLoginAt" TEXT NULL
+);
+2025-09-03 21:42:10.525 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "RolePermissions" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_RolePermissions" PRIMARY KEY AUTOINCREMENT,
+    "RoleId" INTEGER NOT NULL,
+    "PermissionId" INTEGER NOT NULL,
+    "AssignedAt" TEXT NOT NULL,
+    "IsActive" INTEGER NOT NULL,
+    CONSTRAINT "FK_RolePermissions_Permissions_PermissionId" FOREIGN KEY ("PermissionId") REFERENCES "Permissions" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_RolePermissions_Roles_RoleId" FOREIGN KEY ("RoleId") REFERENCES "Roles" ("Id") ON DELETE CASCADE
+);
+2025-09-03 21:42:10.525 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "AuditLogs" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_AuditLogs" PRIMARY KEY AUTOINCREMENT,
+    "TableName" TEXT NOT NULL,
+    "RecordId" INTEGER NULL,
+    "Action" INTEGER NOT NULL,
+    "Module" TEXT NULL,
+    "Details" TEXT NULL,
+    "OldValues" TEXT NULL,
+    "NewValues" TEXT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "IpAddress" TEXT NULL,
+    "UserAgent" TEXT NULL,
+    "UserId" TEXT NOT NULL,
+    CONSTRAINT "FK_AuditLogs_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
+);
+2025-09-03 21:42:10.525 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Claims" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Claims" PRIMARY KEY AUTOINCREMENT,
+    "ClaimNumber" TEXT NOT NULL,
+    "Title" TEXT NOT NULL,
+    "Description" TEXT NULL,
+    "Status" INTEGER NOT NULL,
+    "Priority" INTEGER NOT NULL,
+    "Type" INTEGER NOT NULL,
+    "Amount" decimal(18,2) NOT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "UpdatedAt" TEXT NOT NULL,
+    "ReviewedAt" TEXT NULL,
+    "ClosedAt" TEXT NULL,
+    "IsDeleted" INTEGER NOT NULL,
+    "CreatedByUserId" TEXT NOT NULL,
+    "AssignedToUserId" TEXT NULL,
+    CONSTRAINT "FK_Claims_Users_AssignedToUserId" FOREIGN KEY ("AssignedToUserId") REFERENCES "Users" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Claims_Users_CreatedByUserId" FOREIGN KEY ("CreatedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
+);
+2025-09-03 21:42:10.526 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "UserRoles" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_UserRoles" PRIMARY KEY AUTOINCREMENT,
+    "UserId" TEXT NOT NULL,
+    "RoleId" INTEGER NOT NULL,
+    "AssignedAt" TEXT NOT NULL,
+    "IsActive" INTEGER NOT NULL,
+    CONSTRAINT "FK_UserRoles_Roles_RoleId" FOREIGN KEY ("RoleId") REFERENCES "Roles" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_UserRoles_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+);
+2025-09-03 21:42:10.526 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "ClaimComments" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_ClaimComments" PRIMARY KEY AUTOINCREMENT,
+    "ClaimId" INTEGER NOT NULL,
+    "Comment" TEXT NOT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "CreatedByUserId" TEXT NOT NULL,
+    "IsInternal" INTEGER NOT NULL,
+    "UserId" TEXT NULL,
+    CONSTRAINT "FK_ClaimComments_Claims_ClaimId" FOREIGN KEY ("ClaimId") REFERENCES "Claims" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_ClaimComments_Users_CreatedByUserId" FOREIGN KEY ("CreatedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_ClaimComments_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id")
+);
+2025-09-03 21:42:10.526 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "ClaimDocuments" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_ClaimDocuments" PRIMARY KEY AUTOINCREMENT,
+    "ClaimId" INTEGER NOT NULL,
+    "FileName" TEXT NOT NULL,
+    "FilePath" TEXT NOT NULL,
+    "ContentType" TEXT NULL,
+    "FileSize" INTEGER NOT NULL,
+    "UploadedAt" TEXT NOT NULL,
+    "UploadedByUserId" TEXT NOT NULL,
+    CONSTRAINT "FK_ClaimDocuments_Claims_ClaimId" FOREIGN KEY ("ClaimId") REFERENCES "Claims" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_ClaimDocuments_Users_UploadedByUserId" FOREIGN KEY ("UploadedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
+);
+2025-09-03 21:42:10.526 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "ClaimStatusHistories" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_ClaimStatusHistories" PRIMARY KEY AUTOINCREMENT,
+    "ClaimId" INTEGER NOT NULL,
+    "FromStatus" INTEGER NOT NULL,
+    "ToStatus" INTEGER NOT NULL,
+    "ReasonCode" TEXT NULL,
+    "Comment" TEXT NULL,
+    "IsInternal" INTEGER NOT NULL,
+    "ChangedByUserId" TEXT NOT NULL,
+    "ChangedAt" TEXT NOT NULL,
+    CONSTRAINT "FK_ClaimStatusHistories_Claims_ClaimId" FOREIGN KEY ("ClaimId") REFERENCES "Claims" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_ClaimStatusHistories_Users_ChangedByUserId" FOREIGN KEY ("ChangedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
+);
+2025-09-03 21:42:10.527 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Notifications" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Notifications" PRIMARY KEY AUTOINCREMENT,
+    "Subject" TEXT NOT NULL,
+    "Message" TEXT NOT NULL,
+    "Type" INTEGER NOT NULL,
+    "Status" INTEGER NOT NULL,
+    "Recipient" TEXT NOT NULL,
+    "Module" TEXT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "SentAt" TEXT NULL,
+    "RetryCount" INTEGER NULL,
+    "ErrorMessage" TEXT NULL,
+    "UserId" TEXT NULL,
+    "ClaimId" INTEGER NULL,
+    "UserId1" TEXT NULL,
+    CONSTRAINT "FK_Notifications_Claims_ClaimId" FOREIGN KEY ("ClaimId") REFERENCES "Claims" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Notifications_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE SET NULL,
+    CONSTRAINT "FK_Notifications_Users_UserId1" FOREIGN KEY ("UserId1") REFERENCES "Users" ("Id")
+);
+2025-09-03 21:42:10.527 -04:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (1, '', '2025-09-04 01:42:10.1114023', 'Login to system', 1, 'auth', 'auth.login');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (2, '', '2025-09-04 01:42:10.1114597', 'Logout from system', 1, 'auth', 'auth.logout');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (3, '', '2025-09-04 01:42:10.1114599', 'View own profile', 1, 'auth', 'auth.profile.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (4, '', '2025-09-04 01:42:10.11146', 'Edit own profile', 1, 'auth', 'auth.profile.edit');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (5, '', '2025-09-04 01:42:10.1114601', 'View users', 1, 'rbac', 'rbac.users.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (6, '', '2025-09-04 01:42:10.1114608', 'Create users', 1, 'rbac', 'rbac.users.create');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (7, '', '2025-09-04 01:42:10.1114618', 'Edit users', 1, 'rbac', 'rbac.users.edit');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (8, '', '2025-09-04 01:42:10.1114619', 'Delete users', 1, 'rbac', 'rbac.users.delete');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (9, '', '2025-09-04 01:42:10.111462', 'View roles', 1, 'rbac', 'rbac.roles.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (10, '', '2025-09-04 01:42:10.1114622', 'Create roles', 1, 'rbac', 'rbac.roles.create');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (11, '', '2025-09-04 01:42:10.1114623', 'Edit roles', 1, 'rbac', 'rbac.roles.edit');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (12, '', '2025-09-04 01:42:10.1114624', 'Delete roles', 1, 'rbac', 'rbac.roles.delete');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (13, '', '2025-09-04 01:42:10.1114625', 'View audit logs', 1, 'logging', 'logging.audit.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (14, '', '2025-09-04 01:42:10.1114626', 'Export audit logs', 1, 'logging', 'logging.audit.export');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (15, '', '2025-09-04 01:42:10.1114627', 'Send notifications', 1, 'notifications', 'notifications.send');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (16, '', '2025-09-04 01:42:10.1114628', 'View notifications', 1, 'notifications', 'notifications.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (17, '', '2025-09-04 01:42:10.1114629', 'Manage notification settings', 1, 'notifications', 'notifications.manage');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (18, '', '2025-09-04 01:42:10.111463', 'View claims', 1, 'claims', 'claims.view');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (19, '', '2025-09-04 01:42:10.1114631', 'Create claims', 1, 'claims', 'claims.create');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (20, '', '2025-09-04 01:42:10.1114632', 'Edit claims', 1, 'claims', 'claims.edit');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (21, '', '2025-09-04 01:42:10.1114633', 'Delete claims', 1, 'claims', 'claims.delete');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (22, '', '2025-09-04 01:42:10.1114634', 'Approve claims', 1, 'claims', 'claims.approve');
+SELECT changes();
+
+INSERT INTO "Permissions" ("Id", "Action", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (23, '', '2025-09-04 01:42:10.1114636', 'Assign claims', 1, 'claims', 'claims.assign');
+SELECT changes();
+2025-09-03 21:42:10.528 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "Roles" ("Id", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (1, '2025-09-04 01:42:10.1120329', 'Administrator with full access', 1, '', 'Administrator');
+SELECT changes();
+
+INSERT INTO "Roles" ("Id", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (2, '2025-09-04 01:42:10.112081', 'Adjuster handling claims', 1, '', 'Claims Adjuster');
+SELECT changes();
+
+INSERT INTO "Roles" ("Id", "CreatedAt", "Description", "IsActive", "Module", "Name")
+VALUES (3, '2025-09-04 01:42:10.1120813', 'Customer submitting claims', 1, '', 'Customer');
+SELECT changes();
+2025-09-03 21:42:10.528 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "Users" ("Id", "AzureAdObjectId", "CreatedAt", "Email", "FirstName", "IsActive", "LastLoginAt", "LastName", "Name", "UpdatedAt", "Username")
+VALUES ('1', NULL, '2025-09-04 01:42:10.1122768', 'admin@techcorp.com', '', 1, NULL, '', 'System Administrator', '2025-09-04 01:42:10.1122867', '');
+SELECT changes();
+2025-09-03 21:42:10.529 -04:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (1, '2025-09-04 01:42:10.113539', 1, 1, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (2, '2025-09-04 01:42:10.1135585', 1, 2, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (3, '2025-09-04 01:42:10.1135586', 1, 3, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (4, '2025-09-04 01:42:10.1135587', 1, 4, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (5, '2025-09-04 01:42:10.1135587', 1, 5, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (6, '2025-09-04 01:42:10.113559', 1, 6, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (7, '2025-09-04 01:42:10.1135591', 1, 7, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (8, '2025-09-04 01:42:10.1135591', 1, 8, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (9, '2025-09-04 01:42:10.1135592', 1, 9, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (10, '2025-09-04 01:42:10.1135593', 1, 10, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (11, '2025-09-04 01:42:10.1135594', 1, 11, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (12, '2025-09-04 01:42:10.1135595', 1, 12, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (13, '2025-09-04 01:42:10.1135595', 1, 13, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (14, '2025-09-04 01:42:10.1135596', 1, 14, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (15, '2025-09-04 01:42:10.1135596', 1, 15, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (16, '2025-09-04 01:42:10.1135597', 1, 16, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (17, '2025-09-04 01:42:10.1135598', 1, 17, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (18, '2025-09-04 01:42:10.1135599', 1, 18, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (19, '2025-09-04 01:42:10.11356', 1, 19, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (20, '2025-09-04 01:42:10.11356', 1, 20, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (21, '2025-09-04 01:42:10.1135601', 1, 21, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (22, '2025-09-04 01:42:10.1135602', 1, 22, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (23, '2025-09-04 01:42:10.1135602', 1, 23, 1);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (24, '2025-09-04 01:42:10.1135711', 1, 13, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (25, '2025-09-04 01:42:10.1135713', 1, 16, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (26, '2025-09-04 01:42:10.1135713', 1, 18, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (27, '2025-09-04 01:42:10.1135714', 1, 20, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (28, '2025-09-04 01:42:10.1135714', 1, 22, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (29, '2025-09-04 01:42:10.1135715', 1, 23, 2);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (30, '2025-09-04 01:42:10.1135719', 1, 3, 3);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (31, '2025-09-04 01:42:10.1135719', 1, 4, 3);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (32, '2025-09-04 01:42:10.113572', 1, 16, 3);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (33, '2025-09-04 01:42:10.1135721', 1, 18, 3);
+SELECT changes();
+
+INSERT INTO "RolePermissions" ("Id", "AssignedAt", "IsActive", "PermissionId", "RoleId")
+VALUES (34, '2025-09-04 01:42:10.1135722', 1, 19, 3);
+SELECT changes();
+2025-09-03 21:42:10.529 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "UserRoles" ("Id", "AssignedAt", "IsActive", "RoleId", "UserId")
+VALUES (1, '2025-09-04 01:42:10.1123847', 1, 1, '1');
+SELECT changes();
+2025-09-03 21:42:10.529 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_AuditLogs_UserId" ON "AuditLogs" ("UserId");
+2025-09-03 21:42:10.530 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimComments_ClaimId" ON "ClaimComments" ("ClaimId");
+2025-09-03 21:42:10.530 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimComments_CreatedByUserId" ON "ClaimComments" ("CreatedByUserId");
+2025-09-03 21:42:10.530 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimComments_UserId" ON "ClaimComments" ("UserId");
+2025-09-03 21:42:10.530 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimDocuments_ClaimId" ON "ClaimDocuments" ("ClaimId");
+2025-09-03 21:42:10.530 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimDocuments_UploadedByUserId" ON "ClaimDocuments" ("UploadedByUserId");
+2025-09-03 21:42:10.531 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Claims_AssignedToUserId" ON "Claims" ("AssignedToUserId");
+2025-09-03 21:42:10.531 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Claims_ClaimNumber" ON "Claims" ("ClaimNumber");
+2025-09-03 21:42:10.531 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Claims_CreatedByUserId" ON "Claims" ("CreatedByUserId");
+2025-09-03 21:42:10.531 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimStatusHistories_ChangedByUserId" ON "ClaimStatusHistories" ("ChangedByUserId");
+2025-09-03 21:42:10.531 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_ClaimStatusHistories_ClaimId" ON "ClaimStatusHistories" ("ClaimId");
+2025-09-03 21:42:10.532 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Notifications_ClaimId" ON "Notifications" ("ClaimId");
+2025-09-03 21:42:10.532 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Notifications_UserId" ON "Notifications" ("UserId");
+2025-09-03 21:42:10.532 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Notifications_UserId1" ON "Notifications" ("UserId1");
+2025-09-03 21:42:10.532 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Permissions_Name_Module" ON "Permissions" ("Name", "Module");
+2025-09-03 21:42:10.532 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RolePermissions_PermissionId" ON "RolePermissions" ("PermissionId");
+2025-09-03 21:42:10.533 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_RolePermissions_RoleId_PermissionId" ON "RolePermissions" ("RoleId", "PermissionId");
+2025-09-03 21:42:10.533 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Roles_Name" ON "Roles" ("Name");
+2025-09-03 21:42:10.534 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_UserRoles_RoleId" ON "UserRoles" ("RoleId");
+2025-09-03 21:42:10.534 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_UserRoles_UserId_RoleId" ON "UserRoles" ("UserId", "RoleId");
+2025-09-03 21:42:10.535 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Users_AzureAdObjectId" ON "Users" ("AzureAdObjectId");
+2025-09-03 21:42:10.535 -04:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Users_Email" ON "Users" ("Email");
+2025-09-03 21:42:10.542 -04:00 [INF] Database ensured/created successfully
+2025-09-03 21:42:10.543 -04:00 [INF] ClaimDesk API starting up...
+2025-09-03 21:42:10.558 -04:00 [INF] User profile is available. Using 'C:\Users\AkkiKhan\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.
+2025-09-03 21:42:10.602 -04:00 [ERR] Hosting failed to start
+System.IO.IOException: Failed to bind to address http://127.0.0.1:7000: address already in use.
+ ---> Microsoft.AspNetCore.Connections.AddressInUseException: Only one usage of each socket address (protocol/network address/port) is normally permitted.
+ ---> System.Net.Sockets.SocketException (10048): Only one usage of each socket address (protocol/network address/port) is normally permitted.
+   at System.Net.Sockets.Socket.UpdateStatusAfterSocketErrorAndThrowException(SocketError error, Boolean disconnectOnFailure, String callerName)
+   at System.Net.Sockets.Socket.DoBind(EndPoint endPointSnapshot, SocketAddress socketAddress)
+   at System.Net.Sockets.Socket.Bind(EndPoint localEP)
+   at Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions.CreateDefaultBoundListenSocket(EndPoint endpoint)
+   at Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketConnectionListener.Bind()
+   --- End of inner exception stack trace ---
+   at Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketConnectionListener.Bind()
+   at Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportFactory.BindAsync(EndPoint endpoint, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.TransportManager.BindAsync(EndPoint endPoint, ConnectionDelegate connectionDelegate, EndpointConfig endpointConfig, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerImpl.<>c__DisplayClass28_0`1.<<StartAsync>g__OnBind|0>d.MoveNext()
+--- End of stack trace from previous location ---
+   at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.AddressBinder.BindEndpointAsync(ListenOptions endpoint, AddressBindContext context, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.AddressBinder.BindEndpointAsync(ListenOptions endpoint, AddressBindContext context, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.LocalhostListenOptions.BindAsync(AddressBindContext context, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.AddressBinder.AddressesStrategy.BindAsync(AddressBindContext context, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerImpl.BindAsync(CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerImpl.StartAsync[TContext](IHttpApplication`1 application, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Hosting.GenericWebHostService.StartAsync(CancellationToken cancellationToken)
+   at Microsoft.Extensions.Hosting.Internal.Host.<StartAsync>b__14_1(IHostedService service, CancellationToken token)
+   at Microsoft.Extensions.Hosting.Internal.Host.ForeachService[T](IEnumerable`1 services, CancellationToken token, Boolean concurrent, Boolean abortOnFirstException, List`1 exceptions, Func`3 operation)
+2025-09-03 21:42:57.099 -04:00 [WRN] The foreign key property 'Notification.UserId1' was created in shadow state because a conflicting property with the simple name 'UserId' exists in the entity type, but is either not mapped, is already used for another relationship, or is incompatible with the associated primary key type. See https://aka.ms/efcore-relationships for information on mapping relationships in EF Core.
+2025-09-03 21:42:57.232 -04:00 [INF] Executed DbCommand (29ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
+2025-09-03 21:42:57.236 -04:00 [INF] Database ensured/created successfully
+2025-09-03 21:42:57.239 -04:00 [INF] ClaimDesk API starting up...
+2025-09-03 21:42:57.250 -04:00 [INF] User profile is available. Using 'C:\Users\AkkiKhan\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.
+2025-09-03 21:42:57.291 -04:00 [INF] Now listening on: http://localhost:7000
+2025-09-03 21:42:57.292 -04:00 [INF] Application started. Press Ctrl+C to shut down.
+2025-09-03 21:42:57.293 -04:00 [INF] Hosting environment: Development
+2025-09-03 21:42:57.293 -04:00 [INF] Content root path: C:\Users\AkkiKhan\Downloads\demo-app\demo-app\claim-processing-system\backend\ClaimDesk.API
+2025-09-03 22:07:54.737 -04:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:7000/api/claims/my-claims - null null
+2025-09-03 22:07:54.738 -04:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:7000/api/claims/my-claims - null null
+2025-09-03 22:07:54.738 -04:00 [INF] Request starting HTTP/1.1 OPTIONS http://localhost:7000/api/claims/my-claims - null null
+2025-09-03 22:07:54.769 -04:00 [WRN] Failed to determine the https port for redirect.
+2025-09-03 22:07:54.770 -04:00 [INF] CORS policy execution successful.
+2025-09-03 22:07:54.770 -04:00 [INF] CORS policy execution successful.
+2025-09-03 22:07:54.770 -04:00 [INF] CORS policy execution successful.
+2025-09-03 22:07:54.777 -04:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:7000/api/claims/my-claims - 204 null null 41.3485ms
+2025-09-03 22:07:54.777 -04:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:7000/api/claims/my-claims - 204 null null 41.3003ms
+2025-09-03 22:07:54.777 -04:00 [INF] Request finished HTTP/1.1 OPTIONS http://localhost:7000/api/claims/my-claims - 204 null null 41.3251ms
+2025-09-03 22:07:54.782 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - null null
+2025-09-03 22:07:54.790 -04:00 [INF] CORS policy execution successful.
+2025-09-03 22:07:54.851 -04:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenSignatureKeyNotFoundException: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignature(JsonWebToken jwtToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignatureAndIssuerSecurityKey(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2025-09-03 22:07:54.862 -04:00 [INF] Bearer was not authenticated. Failure message: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+2025-09-03 22:07:54.869 -04:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+ClaimDesk.API.Authorization.PermissionRequirement
+2025-09-03 22:07:54.871 -04:00 [INF] AuthenticationScheme: Bearer was challenged.
+2025-09-03 22:07:54.873 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - 401 0 null 90.6871ms
+2025-09-03 22:07:54.874 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - null null
+2025-09-03 22:07:54.876 -04:00 [INF] CORS policy execution successful.
+2025-09-03 22:07:54.879 -04:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenSignatureKeyNotFoundException: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignature(JsonWebToken jwtToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignatureAndIssuerSecurityKey(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2025-09-03 22:07:54.880 -04:00 [INF] Bearer was not authenticated. Failure message: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+2025-09-03 22:07:54.884 -04:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+ClaimDesk.API.Authorization.PermissionRequirement
+2025-09-03 22:07:54.885 -04:00 [INF] AuthenticationScheme: Bearer was challenged.
+2025-09-03 22:07:54.885 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - 401 0 null 10.8572ms
+2025-09-03 22:07:54.887 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - null null
+2025-09-03 22:07:54.887 -04:00 [INF] CORS policy execution successful.
+2025-09-03 22:07:54.889 -04:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenSignatureKeyNotFoundException: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignature(JsonWebToken jwtToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignatureAndIssuerSecurityKey(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2025-09-03 22:07:54.900 -04:00 [INF] Bearer was not authenticated. Failure message: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+2025-09-03 22:07:54.904 -04:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+ClaimDesk.API.Authorization.PermissionRequirement
+2025-09-03 22:07:54.904 -04:00 [INF] AuthenticationScheme: Bearer was challenged.
+2025-09-03 22:07:54.904 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - 401 0 null 17.1262ms
+2025-09-03 22:07:55.977 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - null null
+2025-09-03 22:07:55.977 -04:00 [INF] CORS policy execution successful.
+2025-09-03 22:07:55.979 -04:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenSignatureKeyNotFoundException: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignature(JsonWebToken jwtToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignatureAndIssuerSecurityKey(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2025-09-03 22:07:55.984 -04:00 [INF] Bearer was not authenticated. Failure message: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+2025-09-03 22:07:55.987 -04:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+ClaimDesk.API.Authorization.PermissionRequirement
+2025-09-03 22:07:55.987 -04:00 [INF] AuthenticationScheme: Bearer was challenged.
+2025-09-03 22:07:55.988 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - 401 0 null 10.7763ms
+2025-09-03 22:07:55.989 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - null null
+2025-09-03 22:07:55.989 -04:00 [INF] CORS policy execution successful.
+2025-09-03 22:07:55.990 -04:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenSignatureKeyNotFoundException: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignature(JsonWebToken jwtToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignatureAndIssuerSecurityKey(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2025-09-03 22:07:55.991 -04:00 [INF] Bearer was not authenticated. Failure message: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+2025-09-03 22:07:55.993 -04:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+ClaimDesk.API.Authorization.PermissionRequirement
+2025-09-03 22:07:55.993 -04:00 [INF] AuthenticationScheme: Bearer was challenged.
+2025-09-03 22:07:55.994 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - 401 0 null 4.5046ms
+2025-09-03 22:07:55.996 -04:00 [INF] Request starting HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - null null
+2025-09-03 22:07:55.996 -04:00 [INF] CORS policy execution successful.
+2025-09-03 22:07:55.998 -04:00 [INF] Failed to validate the token.
+Microsoft.IdentityModel.Tokens.SecurityTokenSignatureKeyNotFoundException: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignature(JsonWebToken jwtToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignatureAndIssuerSecurityKey(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+   at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)
+2025-09-03 22:07:56.000 -04:00 [INF] Bearer was not authenticated. Failure message: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'by3OwSmYaKtevA1vwm574igFzz1QmyWv3QdLsyJ90GI'. , KeyId: 
+'.
+Number of keys in TokenValidationParameters: '1'. 
+Number of keys in Configuration: '0'.
+Exceptions caught:
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.
+2025-09-03 22:07:56.001 -04:00 [INF] Authorization failed. These requirements were not met:
+DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+ClaimDesk.API.Authorization.PermissionRequirement
+2025-09-03 22:07:56.001 -04:00 [INF] AuthenticationScheme: Bearer was challenged.
+2025-09-03 22:07:56.002 -04:00 [INF] Request finished HTTP/1.1 GET http://localhost:7000/api/claims/my-claims - 401 0 null 6.4419ms

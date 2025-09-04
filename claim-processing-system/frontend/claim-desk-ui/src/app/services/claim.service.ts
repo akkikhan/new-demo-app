@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ClaimDto, CreateClaimDto, UpdateClaimDto, ClaimDetailDto } from '../api/api-types';
 
 @Injectable({
@@ -12,7 +12,15 @@ export class ClaimService {
   constructor(private http: HttpClient) {}
 
   getAllClaims(): Observable<ClaimDto[]> {
-    return this.http.get<ClaimDto[]>(`${this.apiUrl}/claims`);
+    return this.http.get<any>(`${this.apiUrl}/claims`).pipe(
+      map(r => (r?.items ?? r) as ClaimDto[])
+    );
+  }
+
+  getClaimsByStatus(status: string): Observable<ClaimDto[]> {
+    return this.http.get<any>(`${this.apiUrl}/claims`, { params: { status } }).pipe(
+      map(r => (r?.items ?? r) as ClaimDto[])
+    );
   }
 
   getClaimById(id: string): Observable<ClaimDetailDto> {
@@ -31,12 +39,24 @@ export class ClaimService {
     return this.http.put<ClaimDto>(`${this.apiUrl}/claims/${id}`, claim);
   }
 
+  submitClaim(id: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/claims/${id}/submit`, {});
+  }
+
+  updateStatus(id: string, body: any): Observable<void> {
+    return this.http.patch<void>(`${this.apiUrl}/claims/${id}/status`, body);
+  }
+
+  getHistory(id: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/claims/${id}/history`);
+  }
+
   deleteClaim(id: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/claims/${id}`);
   }
 
-  addComment(claimId: string, comment: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/claims/${claimId}/comments`, { comment });
+  addComment(claimId: string, comment: string, isInternal?: boolean): Observable<any> {
+    return this.http.post(`${this.apiUrl}/claims/${claimId}/comments`, { comment, isInternal: !!isInternal });
   }
 
   uploadDocument(claimId: string, file: File): Observable<any> {

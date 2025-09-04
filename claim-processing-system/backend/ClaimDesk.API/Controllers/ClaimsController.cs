@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ClaimDesk.API.Data;
 using ClaimDesk.API.Models;
@@ -56,7 +56,15 @@ namespace ClaimDesk.API.Controllers
                 // Apply filters
                 if (!string.IsNullOrEmpty(filter.Status))
                 {
-                    if (Enum.TryParse<ClaimStatus>(filter.Status, out var status))
+                    var statusStr = filter.Status;
+                    if (string.Equals(statusStr, "new", StringComparison.OrdinalIgnoreCase))
+                        statusStr = ClaimStatus.Submitted.ToString();
+                    if (string.Equals(statusStr, "inreview", StringComparison.OrdinalIgnoreCase) || string.Equals(statusStr, "in review", StringComparison.OrdinalIgnoreCase))
+                        statusStr = ClaimStatus.UnderReview.ToString();
+                    if (string.Equals(statusStr, "inforequested", StringComparison.OrdinalIgnoreCase) || string.Equals(statusStr, "info requested", StringComparison.OrdinalIgnoreCase))
+                        statusStr = ClaimStatus.InfoRequested.ToString();
+
+                    if (Enum.TryParse<ClaimStatus>(statusStr, out var status))
                         query = query.Where(c => c.Status == status);
                 }
 
@@ -224,13 +232,23 @@ namespace ClaimDesk.API.Controllers
                 if (claim == null)
                     return NotFound();
 
+                // Determine if requester is privileged (adjuster/admin)
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var privileged = false;
+                if (!string.IsNullOrEmpty(currentUserId))
+                {
+                    privileged = await _authService.ValidateUserPermissionAsync(currentUserId, "claims.assign")
+                                 || await _authService.ValidateUserPermissionAsync(currentUserId, "claims.approve")
+                                 || await _authService.ValidateUserPermissionAsync(currentUserId, "rbac.users.view");
+                }
+
                 var claimDto = new ClaimDetailDto
                 {
                     Id = claim.Id,
                     ClaimNumber = claim.ClaimNumber,
                     Title = claim.Title,
                     Description = claim.Description,
-                    Status = claim.Status.ToString(),
+                    Status = claim.Status == ClaimStatus.Submitted ? "New" : claim.Status.ToString(),
                     Priority = claim.Priority.ToString(),
                     Type = claim.Type.ToString(),
                     Amount = claim.Amount,
@@ -249,14 +267,19 @@ namespace ClaimDesk.API.Controllers
                         ContentType = d.ContentType,
                         UploadedAt = d.UploadedAt
                     }).ToList(),
-                    Comments = claim.Comments.Select(c => new ClaimCommentDto
+                    Comments = claim.Comments
+                        .Where(c => privileged || !c.IsInternal)
+                        .Select(c => new ClaimCommentDto
                     {
                         Id = c.Id,
                         Comment = c.Comment,
                         CreatedAt = c.CreatedAt,
                         UserName = c.CreatedBy.Name,
-                        UserEmail = c.CreatedBy.Email
-                    }).OrderByDescending(c => c.CreatedAt).ToList()
+                        UserEmail = c.CreatedBy.Email,
+                        IsInternal = c.IsInternal
+                    })
+                    .OrderByDescending(c => c.CreatedAt)
+                    .ToList()
                 };
 
                 return Ok(claimDto);
@@ -373,10 +396,16 @@ namespace ClaimDesk.API.Controllers
                 var oldAssignedUserId = claim.AssignedToUserId;
                 var changes = new List<string>();
 
+                // Customers can only edit pre-submit (Draft) and only if owner
+                if (claim.Status != ClaimStatus.Draft && claim.CreatedByUserId == currentUserId)
+                {
+                    return Forbid();
+                }
+
                 // Update fields
                 if (!string.IsNullOrEmpty(updateClaimDto.Title) && claim.Title != updateClaimDto.Title)
                 {
-                    changes.Add($"Title: {claim.Title} → {updateClaimDto.Title}");
+                    changes.Add($"Title: {claim.Title} â†’ {updateClaimDto.Title}");
                     claim.Title = updateClaimDto.Title;
                 }
 
@@ -388,13 +417,13 @@ namespace ClaimDesk.API.Controllers
 
                 if (Enum.TryParse<ClaimPriority>(updateClaimDto.Priority, out var priority) && claim.Priority != priority)
                 {
-                    changes.Add($"Priority: {claim.Priority} → {priority}");
+                    changes.Add($"Priority: {claim.Priority} â†’ {priority}");
                     claim.Priority = priority;
                 }
 
                 if (updateClaimDto.Amount.HasValue && claim.Amount != updateClaimDto.Amount.Value)
                 {
-                    changes.Add($"Amount: {claim.Amount:C} → {updateClaimDto.Amount.Value:C}");
+                    changes.Add($"Amount: {claim.Amount:C} â†’ {updateClaimDto.Amount.Value:C}");
                     claim.Amount = updateClaimDto.Amount.Value;
                 }
 
@@ -403,7 +432,7 @@ namespace ClaimDesk.API.Controllers
                     var newAssignedUser = await _context.Users.FirstOrDefaultAsync(u => u.Id == updateClaimDto.AssignedTo);
                     if (newAssignedUser != null)
                     {
-                        changes.Add($"Assigned to: {claim.AssignedToUser?.Name ?? "Unassigned"} → {newAssignedUser.Name}");
+                        changes.Add($"Assigned to: {claim.AssignedToUser?.Name ?? "Unassigned"} â†’ {newAssignedUser.Name}");
                         claim.AssignedToUserId = updateClaimDto.AssignedTo;
                     }
                 }
@@ -469,7 +498,12 @@ namespace ClaimDesk.API.Controllers
                 if (string.IsNullOrEmpty(currentUserId))
                     return Unauthorized();
 
-                if (!Enum.TryParse<ClaimStatus>(statusDto.Status, out var newStatus))
+                var statusStr = statusDto.Status;
+                if (string.Equals(statusStr, "new", StringComparison.OrdinalIgnoreCase)) statusStr = ClaimStatus.Submitted.ToString();
+                if (string.Equals(statusStr, "inreview", StringComparison.OrdinalIgnoreCase) || string.Equals(statusStr, "in review", StringComparison.OrdinalIgnoreCase)) statusStr = ClaimStatus.UnderReview.ToString();
+                if (string.Equals(statusStr, "inforequested", StringComparison.OrdinalIgnoreCase) || string.Equals(statusStr, "info requested", StringComparison.OrdinalIgnoreCase)) statusStr = ClaimStatus.InfoRequested.ToString();
+
+                if (!Enum.TryParse<ClaimStatus>(statusStr, out var newStatus))
                     return BadRequest("Invalid status");
 
                 var claim = await _context.Claims
@@ -480,14 +514,50 @@ namespace ClaimDesk.API.Controllers
                     return NotFound();
 
                 var oldStatus = claim.Status;
+
+                bool allowed = oldStatus switch
+                {
+                    ClaimStatus.Draft => false,
+                    ClaimStatus.Submitted => new[] { ClaimStatus.UnderReview, ClaimStatus.InfoRequested, ClaimStatus.Rejected }.Contains(newStatus),
+                    ClaimStatus.UnderReview => new[] { ClaimStatus.Approved, ClaimStatus.Rejected, ClaimStatus.InfoRequested }.Contains(newStatus),
+                    ClaimStatus.InfoRequested => new[] { ClaimStatus.UnderReview, ClaimStatus.Rejected }.Contains(newStatus),
+                    ClaimStatus.Approved => new[] { ClaimStatus.Closed }.Contains(newStatus),
+                    ClaimStatus.Rejected => new[] { ClaimStatus.Closed }.Contains(newStatus),
+                    _ => false
+                };
+
+                if (!allowed)
+                    return BadRequest("Status transition not allowed");
+
+                if ((newStatus == ClaimStatus.Approved || newStatus == ClaimStatus.Rejected) &&
+                    !await _authService.ValidateUserPermissionAsync(currentUserId, "claims.approve"))
+                {
+                    return Forbid();
+                }
+
                 claim.Status = newStatus;
                 claim.UpdatedAt = DateTime.UtcNow;
 
                 await _context.SaveChangesAsync();
 
                 // Log audit
-                await _authService.LogAuditAsync(currentUserId, AuditAction.Update, 
-                    $"Updated claim {claim.ClaimNumber} status: {oldStatus} → {newStatus}");
+                await _authService.LogAuditAsync(currentUserId, AuditAction.Update,
+                    $"Updated claim {claim.ClaimNumber} status: {oldStatus} -> {newStatus}");
+
+                // Add status history
+                _context.ClaimStatusHistories.Add(new ClaimStatusHistory
+                {
+                    ClaimId = claim.Id,
+                    FromStatus = oldStatus,
+                    ToStatus = newStatus,
+                    ReasonCode = statusDto.ReasonCode,
+                    Comment = statusDto.Comment,
+                    IsInternal = statusDto.IsInternal ?? true,
+                    ChangedByUserId = currentUserId,
+                    ChangedAt = DateTime.UtcNow
+                });
+
+                await _context.SaveChangesAsync();
 
                 // Send notification
                 if (claim.AssignedToUser != null)
@@ -524,12 +594,17 @@ namespace ClaimDesk.API.Controllers
                 if (claim == null)
                     return NotFound();
 
+                // Only adjusters/admins can add internal comments
+                var canInternal = await _authService.ValidateUserPermissionAsync(currentUserId, "claims.edit")
+                                 || await _authService.ValidateUserPermissionAsync(currentUserId, "rbac.users.view");
+
                 var comment = new ClaimComment
                 {
                     ClaimId = id,
                     CreatedByUserId = currentUserId,
                     Comment = commentDto.Comment,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
+                    IsInternal = canInternal && commentDto.IsInternal
                 };
 
                 _context.ClaimComments.Add(comment);
@@ -562,7 +637,8 @@ namespace ClaimDesk.API.Controllers
                     Comment = comment.Comment,
                     CreatedAt = comment.CreatedAt,
                     UserName = user?.Name ?? "Unknown",
-                    UserEmail = user?.Email ?? "Unknown"
+                    UserEmail = user?.Email ?? "Unknown",
+                    IsInternal = comment.IsInternal
                 };
 
                 return CreatedAtAction(nameof(GetClaim), new { id = claim.Id }, result);
@@ -570,6 +646,111 @@ namespace ClaimDesk.API.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error adding comment to claim {ClaimId}", id);
+                return StatusCode(500, "Internal server error");
+            }
+        }
+
+        [HttpPost("{id}/submit")]
+        [Authorize(Policy = "claims.create")]
+        public async Task<ActionResult> SubmitClaim(int id)
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(currentUserId))
+                    return Unauthorized();
+
+                var claim = await _context.Claims.FirstOrDefaultAsync(c => c.Id == id);
+                if (claim == null)
+                    return NotFound();
+
+                if (claim.CreatedByUserId != currentUserId)
+                    return Forbid();
+
+                if (claim.Status != ClaimStatus.Draft)
+                    return BadRequest("Only draft claims can be submitted");
+
+                var old = claim.Status;
+                claim.Status = ClaimStatus.Submitted;
+                claim.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+
+                _context.ClaimStatusHistories.Add(new ClaimStatusHistory
+                {
+                    ClaimId = claim.Id,
+                    FromStatus = old,
+                    ToStatus = claim.Status,
+                    ReasonCode = "Submitted",
+                    Comment = null,
+                    IsInternal = false,
+                    ChangedByUserId = currentUserId,
+                    ChangedAt = DateTime.UtcNow
+                });
+                await _context.SaveChangesAsync();
+
+                await _authService.LogAuditAsync(currentUserId, AuditAction.Update, $"Submitted claim {claim.ClaimNumber}");
+                return Ok();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error submitting claim {ClaimId}", id);
+                return StatusCode(500, "Internal server error");
+            }
+        }
+
+        [HttpGet("{id}/history")]
+        [Authorize(Policy = "claims.view")]
+        public async Task<ActionResult<IEnumerable<ClaimHistoryItemDto>>> GetHistory(int id)
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(currentUserId))
+                    return Unauthorized();
+
+                var claim = await _context.Claims.Include(c => c.CreatedByUser).FirstOrDefaultAsync(c => c.Id == id);
+                if (claim == null)
+                    return NotFound();
+
+                var privileged = await _authService.ValidateUserPermissionAsync(currentUserId, "claims.assign")
+                                  || await _authService.ValidateUserPermissionAsync(currentUserId, "claims.approve")
+                                  || await _authService.ValidateUserPermissionAsync(currentUserId, "rbac.users.view");
+
+                var comments = await _context.ClaimComments
+                    .Where(c => c.ClaimId == id && (privileged || !c.IsInternal))
+                    .Include(c => c.CreatedBy)
+                    .Select(c => new ClaimHistoryItemDto
+                    {
+                        Type = "comment",
+                        At = c.CreatedAt,
+                        UserName = c.CreatedBy.Name,
+                        UserEmail = c.CreatedBy.Email,
+                        Comment = c.Comment,
+                        IsInternal = c.IsInternal
+                    }).ToListAsync();
+
+                var statuses = await _context.ClaimStatusHistories
+                    .Where(h => h.ClaimId == id && (privileged || !h.IsInternal))
+                    .Include(h => h.ChangedBy)
+                    .Select(h => new ClaimHistoryItemDto
+                    {
+                        Type = "status",
+                        At = h.ChangedAt,
+                        UserName = h.ChangedBy.Name,
+                        UserEmail = h.ChangedBy.Email,
+                        FromStatus = h.FromStatus == ClaimStatus.Submitted ? "New" : h.FromStatus.ToString(),
+                        ToStatus = h.ToStatus == ClaimStatus.Submitted ? "New" : h.ToStatus.ToString(),
+                        ReasonCode = h.ReasonCode,
+                        Comment = h.Comment,
+                        IsInternal = h.IsInternal
+                    }).ToListAsync();
+
+                var items = comments.Concat(statuses).OrderByDescending(i => i.At).ToList();
+                return Ok(items);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting history for claim {ClaimId}", id);
                 return StatusCode(500, "Internal server error");
             }
         }
@@ -684,3 +865,4 @@ namespace ClaimDesk.API.Controllers
         }
     }
 }
+
